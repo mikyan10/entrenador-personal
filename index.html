@@ -327,7 +327,11 @@ const tk=iso(today);
 const dOf=i=>iso(addD(mon(),i));
 const week=()=>Math.min(12,Math.floor(Math.round((today-pd(S.cfg.ini))/DAY)/7)+1);
 const last=()=>S.ck[S.ck.length-1];
-const revDue=()=>!last()||Math.round((today-pd(last().f))/DAY)>=S.cfg.freq;
+const sinceRev=d=>last()?Math.round((d-pd(last().f))/DAY):999;
+const dueOn=d=>(d.getDay()==5)&&sinceRev(d)>=S.cfg.freq-3;
+const revDue=()=>dueOn(today);
+const nextRev=()=>{for(let i=1;i<70;i++){const d=addD(today,i);if(dueOn(d))return d}return addD(today,7)};
+const FREQ={7:'semanal',14:'quincenal',28:'mensual'};
 const pauta=()=>S.plan.filter(Boolean).length;
 const prog=d=>{const p=S.plan[d];if(!p)return{tot:0,ok:0};const tot=p.ej.reduce((a,e)=>a+e.s,0);const l=S.log[d]||{};let ok=0;Object.values(l).forEach(a=>a.forEach(x=>ok+=x.ok?1:0));return{tot,ok}};
 const has=(s,d)=>!!s&&(s.d==d||(s.ds||[]).includes(d));
@@ -351,9 +355,9 @@ function vInicio(){
  const L=last(),P=S.ck[S.ck.length-2]||L;
  const order=[...Array(7).keys()].map(k=>(TD+k)%7);
  const nd=order.find(d=>S.plan[d]&&!done(d));
- const nx=revDue()?{t:'Haz tu revisión',s:`Tu check-in ${S.cfg.freq==7?'de la semana':'quincenal'} te espera`,a:'rev'}
+ const nx=revDue()?{t:'Haz tu revisión',s:`Hoy es viernes: tu revisión ${FREQ[S.cfg.freq]||''} te espera`,a:'rev'}
   :nd!=null?{t:nd==TD?`Hoy: ${S.plan[nd].n}`:`${DN[nd]}: ${S.plan[nd].n}`,s:`${S.plan[nd].ej.length} ejercicios · ${S.plan[nd].dur} min`,a:'ent:d'+nd}
-  :{t:'Semana completada',s:'Descansa y cuida la comida',a:'nut'};
+  :!pauta()?{t:'Crea tu semana de entreno',s:'Elige una plantilla o monta tus días',a:'ent:edit'}:{t:'Semana completada',s:'Descansa y cuida la comida',a:'nut'};
  const ws=[...Array(7).keys()].map(i=>S.ses[dOf(i)]).filter(Boolean);
  const min=ws.reduce((a,s)=>a+s.min,0),obj=S.plan.reduce((a,p)=>a+(p?p.dur:0),0)||1,hoy=S.plan[TD];
  const ag=S.agua[tk]||0;
@@ -371,7 +375,7 @@ function vInicio(){
  <div class="mk" style="margin-top:12px"><div class="dot">${drop}</div><div><small>Agua hoy</small><b>${fmt(ag,2)}</b> <em>de 3 L</em></div><button class="chk on" style="margin-left:auto" data-ag="0.25" aria-label="Añadir 250 ml de agua">+</button></div>
  ${S.adj.HC||S.adj.vol?`<div class="lab">Ajustes activos</div><div class="card">${S.adj.HC?`<div>Hidratos: ${S.adj.HC>0?'+':''}${S.adj.HC} HC al día</div>`:''}${S.adj.vol?`<div>Volumen: −1 serie en accesorios</div>`:''}</div>`:''}
  <div class="lab">Tus marcadores <small>toca para ver la evolución</small></div>
- <div class="grid">${L?Object.entries(MK).map(([k,[n,u]])=>`<button class="mk" data-chart="${k}"><div class="dot">${arr(L[k],P[k])}</div><div><small>${k=='pasos'?'Pasos · obj 10.000':n}</small><b>${fmt(L[k],k=='pasos'?0:1)}</b> <em>${u}${dl(L[k],P[k])}</em></div></button>`).join(''):''}</div>`;
+ ${L?'':'<div class="card mut">Tus marcadores aparecerán tras tu primera revisión (peso, cintura, cadera, estrés y pasos).</div>'}<div class="grid">${L?Object.entries(MK).map(([k,[n,u]])=>`<button class="mk" data-chart="${k}"><div class="dot">${arr(L[k],P[k])}</div><div><small>${k=='pasos'?'Pasos · obj 10.000':n}</small><b>${fmt(L[k],k=='pasos'?0:1)}</b> <em>${u}${dl(L[k],P[k])}</em></div></button>`).join(''):''}</div>`;
 }
 
 /* ---- ENTRENAMIENTO ---- */
@@ -509,12 +513,12 @@ function vRev(){
   if(st==4)return hd+`<h1 class="h1">Propuesta de ajustes</h1><p class="sub">Apruebas o rechazas cada cambio.</p>${D.props.map((p,i)=>`<div class="card prop"><b>${p.t}</b><div class="mut">${p.w}</div>${p.k=='info'?'':`<div class="acts">${p.s?`<span class="st ${p.s=='ap'?'ap':'re'}">${p.s=='ap'?'Aprobado':'Rechazado'}</span><button class="mut" data-pr="${i},null" style="margin-left:auto;min-height:44px">Deshacer</button>`:`<button class="btn o" data-pr="${i},re">Rechazar</button><button class="btn g" data-pr="${i},ap">Aprobar</button>`}</div>`}</div>`).join('')}<button class="btn w" id="saveRev">Guardar revisión</button>`;
  }
  const L=last(),ms=monthStats(today.getFullYear(),today.getMonth());
- return hero('Revisión')+`${revDue()?`<button class="next" data-rs="1"><div><div class="eye">Pendiente</div><b>Empezar check-in</b><span>3 pasos · unos 2 minutos</span></div><div class="go">→</div></button>`:`<div class="card"><b>Al día</b><div class="mut">Próxima revisión el ${addD(pd(L.f),S.cfg.freq).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'})}.</div></div>`}
+ return hero('Revisión')+`${revDue()?`<button class="next" data-rs="1"><div><div class="eye">Pendiente</div><b>Empezar check-in</b><span>3 pasos · unos 2 minutos</span></div><div class="go">→</div></button>`:`<div class="card"><b>${L&&sinceRev(today)==0?'Revisión hecha hoy':'Al día'}</b><div class="mut">Revisión ${FREQ[S.cfg.freq]||''} · la próxima es el ${nextRev().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}.</div><button class="mut" data-rs="1" style="min-height:44px;padding:0;text-decoration:underline">Hacer una revisión ahora de todos modos</button></div>`}
  <div class="lab">Calendario de entrenos</div>
  <div class="dk act"><div class="row"><span class="eye">${today.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</span><button data-go="cal" style="margin-left:auto;color:#a99f86;font-size:14px;min-height:44px">Ver todo ›</button></div>
  <div style="color:#a99f86;font-size:14px;margin:4px 0 6px">${ms.n} entrenos · ${ms.min} min · ${ms.full} anillos cerrados</div>
  <div class="cw sm">${DC.map(c=>`<span>${c}</span>`).join('')}</div>${month(today.getFullYear(),today.getMonth()).replace(/<h2[^>]*>.*?<\/h2>/,'')}</div>
- <div class="lab">Evolución del peso <small>últimas ${Math.min(12,S.ck.length)} revisiones</small></div><button class="card" data-chart="peso" style="width:100%;text-align:left">${spark()}</button>
+ <div class="lab">Evolución del peso <small>últimas ${Math.min(12,S.ck.length)} revisiones</small></div><button class="card" ${S.ck.length?'data-chart="peso"':'disabled'} style="width:100%;text-align:left">${spark()}</button>
  <div class="lab">Historial</div>${S.ck.slice().reverse().slice(0,6).map(c=>`<div class="card"><b style="font-size:16px">${pd(c.f).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</b><div class="mut">${fmt(c.peso)} kg · cintura ${c.cin} · ${c.ent}/${c.entN} entrenos · dieta ${(DIE[c.dieta]||'').toLowerCase()}${c.libres?` (${c.libres} libres)`:''} · ${(HAM[c.ham]||'').toLowerCase()}</div></div>`).join('')}
  ${S.hist.length?`<div class="lab">Ajustes aprobados</div>${S.hist.slice(-5).reverse().map(h=>`<div class="card"><b style="font-size:15px">${esc(h.t)}</b><div class="mut">${esc(h.f)}</div></div>`).join('')}`:''}`;
 }
@@ -553,7 +557,7 @@ function vSheet(){
  if(sheet.t=='cfg')c=`<div class="row" style="margin-bottom:14px"><b style="font-size:20px">Ajustes</b>${X_}</div>
   <label class="field"><span>Objetivo (define entreno y raciones)</span><select id="cO">${Object.entries(OBJ).map(([k,o])=>`<option value="${k}" ${S.cfg.obj==k?'selected':''}>${o.n}</option>`).join('')}</select></label>
   <p class="mut" style="margin:-8px 0 16px">Al cambiar el objetivo se ajustan repeticiones, descansos y duración de tu semana actual (se mantienen series y notas).</p>
-  <label class="field"><span>Frecuencia de revisión</span><select id="cF"><option value="7" ${S.cfg.freq==7?'selected':''}>Semanal</option><option value="14" ${S.cfg.freq==14?'selected':''}>Quincenal</option></select></label>
+  <label class="field"><span>Frecuencia de revisión · siempre los viernes</span><select id="cF"><option value="7" ${S.cfg.freq==7?'selected':''}>Semanal</option><option value="14" ${S.cfg.freq==14?'selected':''}>Quincenal</option><option value="28" ${S.cfg.freq==28?'selected':''}>Mensual</option></select></label>
   <button class="tog" data-snd style="margin-bottom:14px"><span class="sw ${S.cfg.snd?'on':''}"></span><span><b>Sonido al acabar el descanso</b><br><span class="mut">La vibración funciona en Android; en iPhone suena si el modo silencio está desactivado</span></span></button>
   <button class="btn g w" id="cfgOk">Guardar</button>
   <div class="lab">Copia de seguridad</div>
@@ -562,7 +566,9 @@ function vSheet(){
   <textarea id="bkTxt" class="in" style="height:80px;text-align:left;padding:10px;font-size:14px" placeholder="…o pega aquí una copia"></textarea><button class="btn o w" id="bkPaste">Importar texto pegado</button>
   ${pend?two('import',`Toca otra vez: sustituir mis datos por la copia del ${esc(pend.fecha)}`,'g'):''}${msg?`<p class="${/✓/.test(msg)?'mut':'err'}">${msg}</p>`:''}</div>
   <div class="lab">Datos</div>
-  <div style="display:grid;gap:8px">${two('phase','Empezar fase nueva (semana 1)')}${two('reset','Restaurar datos de ejemplo')}</div>`;
+  <div style="display:grid;gap:8px">${two('wipeKeep','Borrar todo excepto los entrenamientos creados')}${two('wipeAll','Borrar todo y empezar de cero','r')}
+  <p class="mut" style="margin:0">Se borran pesos, medidas, revisiones, entrenos registrados, progresión, agua y suplementos. No se puede deshacer: descarga antes una copia si la quieres.</p>
+  ${two('phase','Empezar fase nueva (semana 1)')}${two('reset','Cargar datos de ejemplo')}</div>`;
  return `<div class="sheet" data-bg><div role="dialog" aria-modal="true">${c}</div></div>`;
 }
 function drawChart(){if(!sheet)return;let el,a,k;
@@ -610,6 +616,9 @@ function armAction(id){
  if(k=='rest'){S.plan[+v]=null;delete S.log[v];sub.ent='edit'}
  if(k=='newweek'){S.plan.forEach((p,d)=>{if(!p)return;const l=S.log[d]||{};p.ej.forEach((e,i)=>{const ok=(l[i]||[]).filter(x=>x.ok&&!isNaN(num(x.kg)));if(ok.length){const m=ok.reduce((a,x)=>num(x.kg)>num(a.kg)?x:a);S.prev[e.x]={kg:num(m.kg),reps:+m.reps||0}}})});S.log={};S.met={}}
  if(k=='phase'){S.cfg.ini=tk;S.adj={HC:0,vol:0};sheet=null}
+ if(k=='wipeAll'||k=='wipeKeep'){const keep=k=='wipeKeep';
+  S={cfg:{obj:S.cfg.obj,freq:S.cfg.freq,snd:S.cfg.snd,ini:tk},custom:keep?S.custom:{},plan:keep?S.plan:Array(7).fill(null),prev:{},log:{},met:{},agua:{},sup:{},adj:{HC:0,vol:0},hist:[],ses:{},run:null,ck:[],hx:{},wk:iso(mon())};
+  if(!keep){IMG={};saveImg()}draft=null;sheet=null;tab='inicio';sub={ent:null,nut:'plan',rev:0,cal:null};clearInterval(timer);$('#tm').innerHTML=''}
  if(k=='reset'){seed();IMG={};saveImg();sheet=null;tab='inicio';sub.rev=0}
  if(k=='import'&&pend){S=pend.S;IMG=pend.IMG||{};saveImg();pend=null;msg='✓ Copia importada.';sheet=null;tab='inicio';rollWeek()}
  save();
