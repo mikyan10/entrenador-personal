@@ -22,14 +22,14 @@
 html[data-skin=calm]{color-scheme:light;--ink:#1a211f;--mut:rgba(26,33,31,.62);--card:rgba(255,255,255,.58);--card2:rgba(255,255,255,.7);--line:rgba(255,255,255,.8);--chip:rgba(255,255,255,.6);--acc:#1a211f;--on:#fff;--soft:rgba(26,33,31,.14);--ok:rgba(47,143,73,.13);--okt:#2a7d42;--bad:#b3523c;--solid:rgba(246,246,243,.96);--ovl:linear-gradient(rgba(242,242,238,.62),rgba(236,237,233,.72));--bgf:blur(3px) saturate(.8);--grn:#2f9a4c;--hbg:#c9cac6}
 :root{--bg:var(--chip);--gold:var(--acc);--gold2:var(--mut);--goldt:var(--ink);--dark:var(--card2);--rng:var(--acc);--trk:var(--soft);--glass:blur(22px) saturate(1.3)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{background:var(--hbg)}
-body{margin:0;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;min-height:100vh;position:relative}
-body::before{content:"";position:fixed;left:-12px;right:-12px;top:-12px;height:calc(100vh + 160px);height:calc(100lvh + 160px);background:var(--bgimg) center/cover no-repeat;filter:var(--bgf);z-index:-2}
+html{background:var(--hbg);overflow-x:hidden}
+body{margin:0;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:hidden;width:100%;min-height:100vh;position:relative}
+body::before{content:"";position:fixed;left:0;right:0;top:0;transform:scale(1.04);height:calc(100vh + 160px);height:calc(100lvh + 160px);background:var(--bgimg) center/cover no-repeat;filter:var(--bgf);z-index:-2}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:calc(100vh + 160px);height:calc(100lvh + 160px);background:var(--ovl);z-index:-1}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 18px 10px;background:color-mix(in srgb,var(--solid) 55%,transparent);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:color-mix(in srgb,var(--solid) 55%,transparent);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border-bottom:1px solid var(--line)}
 .brand{height:24px;flex:1}
 .seg{display:flex;background:var(--chip);border:1px solid var(--line);border-radius:22px;padding:3px}
 .seg button{font-size:13px;font-weight:600;padding:0 14px;min-height:36px;border-radius:18px;color:var(--mut)}.seg button.on{background:var(--acc);color:var(--on)}
@@ -370,7 +370,7 @@ function vInicio(){
  const dl=(a,b)=>{const d=+(a-b).toFixed(1);return d?` · ${d>0?'+':''}${fmt(d)}`:''};
  const N=pauta(),hl=!N?['Bienvenido','Crea tu semana de entreno']:ws.length>=N?['Semana completada',`${ws.length} de ${N} entrenos hechos`]:[revDue()?'Toca revisión':'Semana en marcha',`Llevas ${ws.length} de ${N} entrenos`];
  return `<p class="sub" style="margin:4px 0 0">${today.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'}).replace(/^./,c=>c.toUpperCase())} · semana ${week()} de 12</p>
- <h1 class="hl">${hl[0]}.<br><i>${hl[1]}</i></h1><p class="sub">${min} de ${obj} min${hoy?` · hoy toca ${esc(hoy.n)}`:' · hoy descanso'}</p>
+ <h1 class="hl">${hl[0]}.<br><i>${hl[1]}</i></h1>
  <button class="next" data-go="${nx.a}"><div><div class="eye">Siguiente paso</div><b>${esc(nx.t)}</b><span>${nx.s}</span></div><div class="go">→</div></button>
  <button class="dk act" data-go="cal" aria-label="Abrir calendario de entrenos">
   <div class="row"><span class="eye">Esta semana</span><span class="mut" style="margin-left:auto;color:var(--mut)">Calendario ›</span></div>
@@ -593,8 +593,8 @@ function drawChart(){if(!sheet)return;let el,a,k;
 /* ---- render y eventos ---- */
 const NAV=[['inicio','Inicio','<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>'],['ent','Entreno','<path d="M6 7v10M9 5v14M15 5v14M18 7v10M9 12h6M3 10v4M21 10v4"/>'],['nut','Nutrición','<path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v6M9 3v6M17 21V3c-2 1-3 4-3 8h3"/>'],['rev','Revisión','<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>']];
 function render(){
- $('#app').innerHTML=`<div class="view">${({inicio:vInicio,ent:vEnt,nut:vNut,rev:vRev})[tab]()}</div><p class="note">Datos de ejemplo · se guardan solo en este navegador</p>`;
- $('#nav').innerHTML=NAV.map(([k,n,p])=>`<button data-tab="${k}" class="${tab==k?'on':''}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${n}${k=='rev'&&revDue()?'<i class="pin"></i>':''}</button>`).join('');
+ $('#app').innerHTML=`<div class="view">${({inicio:vInicio,ent:vEnt,nut:vNut,rev:vRev})[tab]()}</div>`;
+ $('#nav').innerHTML=NAV.map(([k,n,p])=>`<button data-tab="${k}" class="${tab==k?'on':''}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${n}${(k=='rev'&&revDue())||(k=='ent'&&S.plan[TD]&&!done(TD))?'<i class="pin"></i>':''}</button>`).join('');
  $('#sh').innerHTML=vSheet();drawChart();document.querySelectorAll('button[data-skin]').forEach(b=>b.classList.toggle('on',b.dataset.skin==skin()));
  try{if(location.hash.slice(1)!=tab)history.replaceState(null,'','#'+tab)}catch(e){}
 }
