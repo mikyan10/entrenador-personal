@@ -150,6 +150,11 @@ button.mk{width:100%;text-align:left}
 .sug{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--ok);border:1px solid var(--line)}
 .sug b{display:block;color:var(--okt);font-size:15px}.sug span{font-size:12.5px;color:var(--mut)}.sug .btn{margin-left:auto;min-height:40px;padding:0 14px;flex:none}
 .timer.done{padding:12px 22px;flex-direction:column;gap:0;text-align:center}.timer.done b{font-size:19px;font-weight:650}
+.exa{position:relative;display:block;width:100%;height:100%;background:#fff}.exa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.exa img+img{animation:exf 2.6s ease-in-out infinite}
+@keyframes exf{0%,38%{opacity:0}50%,88%{opacity:1}100%{opacity:0}}
+.figbig:has(.exa){aspect-ratio:3/2}
+@media (prefers-reduced-motion:reduce){.exa img+img{animation:none;opacity:0}}
 @media (prefers-reduced-motion:no-preference){.view{animation:in .25s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 
@@ -254,7 +259,8 @@ function fig(id){
  if(r)E+=`<circle cx="${pa[0]}" cy="${pa[1]}" r="${r}" fill="var(--gold)" stroke="var(--goldt)" stroke-width="1">${an('cx',pa[0],pb[0])}${an('cy',pa[1],pb[1])}</circle>`;
  return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M4 92H96" stroke="var(--line)" stroke-width="1.5"/>${X.st||''}${a.K2?pl(['P','K2','A2'],5,.4):''}${pl(['S','P'],6)}${pl(['P','K','A'],5)}${pl(['S','E','W'],4.5)}<circle cx="${ha[0]}" cy="${ha[1]}" r="5.5" fill="currentColor">${an('cx',ha[0],hb[0])}${an('cy',ha[1],hb[1])}</circle>${E}</svg>`;
 }
-const pic=id=>IMG[id]?`<img src="${IMG[id]}" alt="">`:fig(id);
+const EXIMG={"pbanca":"Barbell_Bench_Press_-_Medium_Grip","pincl":"Incline_Dumbbell_Press","apert":"Dumbbell_Flyes","fondos":"Dips_-_Chest_Version","pmil":"Standing_Military_Press","pmilm":"Dumbbell_Shoulder_Press","elat":"Side_Lateral_Raise","face":"Face_Pull","curl":"Dumbbell_Bicep_Curl","curlb":"Barbell_Curl","tric":"Triceps_Pushdown","domi":"Pullups","jalon":"Wide-Grip_Lat_Pulldown","remob":"Bent_Over_Barbell_Row","remom":"One-Arm_Dumbbell_Row","remop":"Seated_Cable_Rows","sent":"Barbell_Squat","prensa":"Leg_Press","bulg":"Split_Squat_with_Dumbbells","zanc":"Dumbbell_Lunges","extc":"Leg_Extensions","curlf":"Lying_Leg_Curls","gem":"Standing_Dumbbell_Calf_Raise","pmr":"Romanian_Deadlift","hipt":"Barbell_Hip_Thrust","abd":"Thigh_Abductor","plan":"Plank","crunch":"Crunches","flex":"Pushups","flexr":"Pushups","fondsilla":"Bench_Dips","sentl":"Bodyweight_Squat","goblet":"Goblet_Squat","sumo":"Plie_Dumbbell_Squat","zancl":"Bodyweight_Walking_Lunge","bulgl":"Split_Squats","stepup":"Dumbbell_Step_Ups","puente":"Butt_Lift_Bridge","patada":"Glute_Kickback","patadap":"One-Legged_Cable_Kickback","abdlat":"Side_Leg_Raises","pmrm":"Stiff-Legged_Dumbbell_Deadlift","geml":"Standing_Calf_Raises","climb":"Mountain_Climbers"};
+const pic=id=>IMG[id]?`<img src="${IMG[id]}" alt="">`:EXIMG[id]?`<span class="exa"><img src="ex/${EXIMG[id]}-0.jpg" alt="" loading="lazy"><img src="ex/${EXIMG[id]}-1.jpg" alt="" loading="lazy"></span>`:fig(id);
 
 /* ---- plantillas de semana ---- */
 const MT='8 min de intervalos 30″ fuerte / 30″ suave (bici o remo)';
@@ -546,7 +552,7 @@ function vSheet(){
   <label class="field"><span>Grupo</span><select id="cxM">${MUS.slice(1,-1).map(m=>`<option>${m}</option>`).join('')}</select></label>
   <button class="btn o w" id="cxOk">Crear y añadir</button><p class="note">Luego puedes subirle tu propio GIF o foto desde el entreno.</p>`;
  if(sheet.t=='ex'){const x=xi(sheet.x);c=`<div class="row" style="margin-bottom:12px"><b style="font-size:20px">${esc(x.n)}</b>${X_}</div>
-  <div class="figbig">${pic(sheet.x)}</div><p class="mut">${esc(x.m)}${IMG[sheet.x]?' · imagen propia':' · figura de referencia del movimiento'}</p>
+  <div class="figbig">${pic(sheet.x)}</div><p class="mut">${esc(x.m)}${IMG[sheet.x]?' · imagen propia':EXIMG[sheet.x]?' · fotos: Free Exercise DB (dominio público)':' · figura de referencia del movimiento'}</p>
   ${(()=>{const h=(S.hx[sheet.x]||[]).filter(q=>q.kg>0);if(!h.length)return '<div class="card mut">Aún no hay progresión: se guarda al terminar cada entreno.</div>';const f=h[0],l=h[h.length-1],dif=+(l.kg-f.kg).toFixed(1);
    return `<div class="lab">Progresión <small>peso de la mejor serie</small></div><div class="row" style="align-items:baseline"><b style="font-size:30px">${fmt(l.kg)}</b><span class="mut">kg × ${l.reps}</span>${h.length>1?`<span class="tag ${dif>=0?'':'h'}" style="margin-left:auto">${dif>0?'+':''}${fmt(dif)} kg en ${h.length} sesiones</span>`:''}</div><div class="fig" id="chx"></div>`})()}
   <label class="btn o w" style="cursor:pointer">Subir tu GIF o foto<input type="file" accept="image/*" data-img="${sheet.x}" hidden></label>
